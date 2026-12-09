@@ -142,6 +142,8 @@ def main() -> int:
         return 1
 
     try:
+        if args.output.exists() and args.input.samefile(args.output):
+            parser.error("--output must be a different file from --input")
         report = generate_investigation_report(
             args.input,
             top_ip_limit=args.top_ips,
