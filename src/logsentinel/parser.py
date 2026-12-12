@@ -1,6 +1,6 @@
 """Parser for LogSentinel security log lines."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 from ipaddress import IPv4Address
 
 from logsentinel.models import EventStatus, EventType, SecurityEvent
@@ -35,9 +35,11 @@ def parse_log_line(line: str) -> SecurityEvent:
         raise LogParserError("Timestamp cannot be empty.")
 
     try:
-        timestamp = datetime.fromisoformat(timestamp_text.replace("Z", "+00:00"))
+        timestamp = datetime.fromisoformat(timestamp_text)
     except ValueError as exc:
         raise LogParserError(f"Invalid ISO 8601 timestamp: {timestamp_text}") from exc
+    if timestamp.tzinfo is None:
+        timestamp = timestamp.replace(tzinfo=UTC)
 
     if not source:
         raise LogParserError("Source cannot be empty.")

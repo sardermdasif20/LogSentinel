@@ -83,6 +83,32 @@ def test_empty_log_produces_empty_report(tmp_path: Path) -> None:
     assert report["parse_errors"] == []
 
 
+def test_report_compares_timestamps_with_and_without_offsets(tmp_path: Path) -> None:
+    log_file = tmp_path / "mixed-timestamps.log"
+    timestamps = [
+        "2026-10-03T08:00:00",
+        "2026-10-03T10:01:00+02:00",
+        "2026-10-03T08:02:00Z",
+        "2026-10-03T08:03:00",
+        "2026-10-03T08:04:00Z",
+    ]
+    log_file.write_text(
+        "".join(
+            f"{timestamp} | server | LOGIN_FAILURE | alice | 192.0.2.1 | "
+            "FAILURE | Bad login\n"
+            for timestamp in timestamps
+        ),
+        encoding="utf-8",
+    )
+
+    report = generate_investigation_report(log_file)
+
+    assert report["parse_errors"] == []
+    assert report["findings"][0]["rule_id"] == "DET001"
+    assert report["findings"][0]["first_seen"] == "2026-10-03T08:00:00+00:00"
+    assert report["findings"][0]["last_seen"] == "2026-10-03T08:04:00+00:00"
+
+
 def test_json_export_can_be_loaded_again(tmp_path: Path) -> None:
     """Exported JSON should be readable and preserve report contents."""
     report = generate_investigation_report(Path("examples/sample_security.log"))
